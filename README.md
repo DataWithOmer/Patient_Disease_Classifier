@@ -17,7 +17,7 @@
 [![Issues](https://img.shields.io/github/issues/DataWithOmer/Patient_Disease_Classifier)](https://github.com/DataWithOmer/Patient_Disease_Classifier/issues)
 [![Last commit](https://img.shields.io/github/last-commit/DataWithOmer/Patient_Disease_Classifier)](https://github.com/DataWithOmer/Patient_Disease_Classifier/commits/main)
 
-[Features](#-features) · [How it works](#-how-it-works) · [Quick start](#-quick-start) · [Configuration](#-configuration) · [Project structure](#-project-structure) · [Limitations](#-limitations--known-issues) · [Roadmap](#-roadmap) · [Contributing](#-contributing)
+[Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Configuration](#configuration) · [Project structure](#project-structure) · [Limitations](#limitations--known-issues) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 </div>
 
@@ -26,27 +26,27 @@
 
 ---
 
-## 📑 Table of contents
+## Table of contents
 
-- [Overview](#-overview)
-- [Features](#-features)
-- [How it works](#-how-it-works)
-- [Tech stack](#-tech-stack)
-- [Quick start](#-quick-start)
-- [Configuration](#-configuration)
-- [Usage](#-usage)
-- [Project structure](#-project-structure)
-- [Dataset](#-dataset)
-- [Model performance](#-model-performance)
-- [Limitations & known issues](#-limitations--known-issues)
-- [Roadmap](#-roadmap)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Author](#-author)
+- [Overview](#overview)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Project structure](#project-structure)
+- [Dataset](#dataset)
+- [Model performance](#model-performance)
+- [Limitations & known issues](#limitations--known-issues)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
 
 ---
 
-## 🔬 Overview
+## Overview
 
 MediScan turns a list of symptoms into a ranked disease prediction. A user picks the symptoms they are experiencing, chooses one of three analysis modes (each backed by a different scikit-learn classifier), and receives:
 
@@ -70,20 +70,20 @@ A separate **Health Assistant** page answers free-form health questions using Ll
 </p>
 -->
 
-## ✨ Features
+## Features
 
-| | Feature | Details |
-|---|---|---|
-| 🩺 | **Symptom-based prediction** | Searchable multi-select over 131 symptoms; predicts one of 41 diseases. |
-| ⚙️ | **Three analysis modes** | **Quick Check** (Naive Bayes), **Balanced Analysis** (KNN, k=5), **Deep Analysis** (Random Forest, 100 trees). |
-| 📊 | **Visual health report** | Confidence gauge, top-3 probability bars and a symptom-importance radar chart. |
-| 🚦 | **Severity & risk breakdown** | Severity label per disease, a recommended next step, and probability mass split across low / medium / high severity. |
-| 🛡️ | **Precautions** | Per-disease precautions loaded from `data/symptom_precaution.csv`. |
-| 🤖 | **AI Health Assistant** | Llama 3.1 (8B) via Groq, system-prompted to stay on health topics and append a medical disclaimer. |
-| 📚 | **Model Insights page** | Plain-English explanation of each algorithm, live accuracy cards and the ML pipeline. |
-| 🎨 | **Custom UI** | Responsive Streamlit layout with custom navigation, cards and animations. |
+| Feature | Details |
+|---|---|
+| **Symptom-based prediction** | Searchable multi-select over 131 symptoms; predicts one of 41 diseases. |
+| **Three analysis modes** | **Quick Check** (Naive Bayes), **Balanced Analysis** (KNN, k=5), **Deep Analysis** (Random Forest, 100 trees). |
+| **Visual health report** | Confidence gauge, top-3 probability bars and a symptom-importance radar chart. |
+| **Severity & risk breakdown** | Severity label per disease, a recommended next step, and probability mass split across low / medium / high severity. |
+| **Precautions** | Per-disease precautions loaded from `data/symptom_precaution.csv`. |
+| **AI Health Assistant** | Llama 3.1 (8B) via Groq, system-prompted to stay on health topics and append a medical disclaimer. |
+| **Model Insights page** | Plain-English explanation of each algorithm, live accuracy cards and the ML pipeline. |
+| **Custom UI** | Responsive Streamlit layout with custom navigation, cards and animations. |
 
-## 🧠 How it works
+## How it works
 
 ```mermaid
 flowchart LR
@@ -106,7 +106,7 @@ flowchart LR
 3. **Inference** encodes the user's symptoms into the same binary format, runs the selected model and returns the top-3 classes with probabilities.
 4. **Explainability**: the radar chart shows the Random Forest's global feature importance for the symptoms the user selected.
 
-## 🧰 Tech stack
+## Tech stack
 
 | Layer | Tools |
 |---|---|
@@ -116,7 +116,7 @@ flowchart LR
 | Visualisation | Plotly |
 | LLM | Llama 3.1 8B Instant via the Groq API |
 
-## 🚀 Quick start
+## Quick start
 
 **Prerequisites:** Python 3.10 or newer and `git`.
 
@@ -141,9 +141,9 @@ streamlit run Overview.py
 The app opens at <http://localhost:8501>.
 
 > [!NOTE]
-> `pandas<3` is required for now: `utils/preprocess.py` detects string columns with `dtype == "object"`, which pandas 3 no longer uses. See [Limitations](#-limitations--known-issues).
+> `pandas<3` is required for now: `utils/preprocess.py` detects string columns with `dtype == "object"`, which pandas 3 no longer uses. See [Limitations](#limitations--known-issues).
 
-## 🔐 Configuration
+## Configuration
 
 The **Disease Predictor** and **Model Insights** pages work with no configuration. The **Health Assistant** page needs a free [Groq API key](https://console.groq.com/keys).
 
@@ -162,7 +162,7 @@ GROQ_API_KEY = "your-groq-api-key"
 > [!IMPORTANT]
 > Never commit `secrets.toml` or `.env` files. Both are listed in `.gitignore`.
 
-## 🕹️ Usage
+## Usage
 
 1. Open **Disease Predictor**, enter age and gender, and search for the symptoms you have (at least 2 are required).
 2. Pick an analysis mode — *Quick Check*, *Balanced Analysis* or *Deep Analysis* (default).
@@ -170,7 +170,7 @@ GROQ_API_KEY = "your-groq-api-key"
 4. Open **Health Assistant** to ask follow-up questions in plain English.
 5. Open **Model Insights** to see how each algorithm works and how it scored.
 
-## 🗂️ Project structure
+## Project structure
 
 ```text
 Patient_Disease_Classifier/
@@ -195,7 +195,7 @@ Patient_Disease_Classifier/
 └── README.md
 ```
 
-## 🗃️ Dataset
+## Dataset
 
 | | |
 |---|---|
@@ -207,12 +207,12 @@ Patient_Disease_Classifier/
 
 Each row lists a disease and up to 17 symptoms. Preprocessing converts rows to a binary matrix of shape `(4920, 131)`.
 
-## 📈 Model performance
+## Model performance
 
 Evaluated on the 20% hold-out split used by the app (`random_state=42`):
 
 | Mode | Algorithm | Hold-out accuracy |
-|---|---|---|
+|---|---|
 | Quick Check | Gaussian Naive Bayes | 100% |
 | Balanced Analysis | K-Nearest Neighbors (k=5) | 100% |
 | Deep Analysis | Random Forest (100 trees) | 100% |
@@ -220,7 +220,7 @@ Evaluated on the 20% hold-out split used by the app (`random_state=42`):
 > [!CAUTION]
 > **These scores should not be read as real-world accuracy.** The dataset contains only 304 unique symptom combinations repeated across 4,920 rows, and every test row has an exact duplicate in the training set. After removing duplicates, 5-fold cross-validation still scores 100% for all three models because the data is a near-deterministic symptom → disease mapping. The models have **not** been validated on real clinical data.
 
-## ⚠️ Limitations & known issues
+## Limitations & known issues
 
 - **Synthetic-style data.** Perfect scores reflect the dataset's structure, not clinical reliability (see above).
 - **Duplicate rows / train-test leakage.** The split is performed before deduplication. A deduplicated, stratified evaluation is on the roadmap.
@@ -230,7 +230,7 @@ Evaluated on the 20% hold-out split used by the app (`random_state=42`):
 - **Hard-coded dataset figures in the UI.** Some pages display "4,921 records / 42 diseases"; the dataset actually has 4,920 records and 41 diseases.
 - **LLM answers can be wrong.** The Health Assistant is a general-purpose model with a scope-limiting prompt, not a clinical tool.
 
-## 🗺️ Roadmap
+## Roadmap
 
 - [ ] Deduplicate before splitting; report cross-validated metrics, a confusion matrix and per-class precision/recall
 - [ ] Cache trained models (`st.cache_resource`) or persist them with `joblib` instead of retraining on import
@@ -243,7 +243,7 @@ Evaluated on the 20% hold-out split used by the app (`random_state=42`):
 
 Have an idea? [Open an issue](https://github.com/DataWithOmer/Patient_Disease_Classifier/issues).
 
-## 🤝 Contributing
+## Contributing
 
 Contributions, issues and feature requests are welcome.
 
@@ -255,17 +255,17 @@ Contributions, issues and feature requests are welcome.
 
 Please keep PRs focused, and never include API keys or real patient data.
 
-## 📄 License
+## License
 
 Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
 
-## 👤 Author
+## Author
 
 **Omer** — [@DataWithOmer](https://github.com/DataWithOmer)
 
 If this project helped you, consider giving it a ⭐ — it helps others find it.
 
-## 🙏 Acknowledgements
+## Acknowledgements
 
 - [Streamlit](https://streamlit.io/) for the app framework
 - [scikit-learn](https://scikit-learn.org/) for the ML models
