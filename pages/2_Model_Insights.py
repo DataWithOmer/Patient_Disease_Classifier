@@ -4,7 +4,8 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import plotly.graph_objects as go
-from model import get_model_accuracies
+import pandas as pd
+from model import get_model_evaluation
 
 st.set_page_config(
     page_title="MediScan — Model Insights",
@@ -13,7 +14,25 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-accuracies = get_model_accuracies()
+evaluation = get_model_evaluation()
+model_results = evaluation["models"]
+
+def cv_accuracy(model_name):
+    cv_result = model_results[model_name]["cross_validation"]
+    return (
+        round(cv_result["accuracy"]["mean"] * 100, 2)
+        if cv_result.get("available") else None
+    )
+
+def holdout_accuracy(model_name):
+    return round(model_results[model_name]["holdout"]["accuracy"] * 100, 2)
+
+nb_name = "Quick Check (Naive Bayes)"
+knn_name = "Balanced Analysis (KNN)"
+rf_name = "Deep Analysis (Random Forest)"
+nb_acc = cv_accuracy(nb_name)
+knn_acc = cv_accuracy(knn_name)
+rf_acc = cv_accuracy(rf_name)
 
 st.markdown("""
 <style>
@@ -172,46 +191,166 @@ st.markdown("""
 
 st.markdown("<hr>", unsafe_allow_html=True)
 
-# ── Accuracy Stat Cards ───────────────────────────────────────
-nb_acc  = accuracies.get("Quick Check (Naive Bayes)", 0)
-knn_acc = accuracies.get("Balanced Analysis (KNN)", 0)
-rf_acc  = accuracies.get("Deep Analysis (Random Forest)", 0)
+# ── Validation Summary ─────────────────────────────────────────
+st.markdown("<div class='section-label'>Dataset Cleaning & Validation</div>",
+            unsafe_allow_html=True)
+
+data_stats = evaluation["data"]
+d1, d2, d3, d4 = st.columns(4)
+d1.metric("Original records", f'{data_stats["original_rows"]:,}')
+d2.metric("Duplicate rows removed", f'{data_stats["duplicate_rows_removed"]:,}')
+d3.metric("Ambiguous patterns removed", f'{data_stats["ambiguous_patterns_removed"]:,}')
+d4.metric("Clean unique patterns", f'{data_stats["unique_symptom_patterns"]:,}')
+
+st.caption(
+    f'{data_stats["disease_count"]} disease classes · '
+    f'{data_stats["symptom_count"]} symptom features · '
+    f'{evaluation["holdout_rows"]:,} untouched holdout records.'
+)
+
+if data_stats["ambiguous_patterns_removed"]:
+    st.warning(
+        "Some identical symptom combinations had conflicting disease labels. "
+        "All rows belonging to those ambiguous combinations were excluded."
+    )
+
+if evaluation["holdout_untestable_classes"]:
+    st.warning(
+        "These classes had only one clean pattern and were kept in training, "
+        "so they cannot be independently assessed in the holdout set: "
+        + ", ".join(evaluation["holdout_untestable_classes"])
+    )
 
 st.markdown("<div class='section-label'>Model Performance</div>",
             unsafe_allow_html=True)
 
+st.caption(
+    "Cross-validation is performed only on the training partition. "
+    "The stratified holdout partition is kept separate for final evaluation."
+)
+
 s1, s2, s3 = st.columns(3)
 stat_data = [
-    (s1, "fa-bolt", "Quick Check", "Naive Bayes", nb_acc,  "#3B82F6"),
-    (s2, "fa-wave-square", "Balanced Analysis", "KNN", knn_acc, "#F59E0B"),
-    (s3, "fa-microscope", "Deep Analysis", "Random Forest", rf_acc, "#0D9488"),
+    (s1, "fa-bolt", "Quick Check", "Naive Bayes", nb_name, "#3B82F6"),
+    (s2, "fa-wave-square", "Balanced Analysis", "KNN", knn_name, "#F59E0B"),
+    (s3, "fa-microscope", "Deep Analysis", "Random Forest", rf_name, "#0D9488"),
 ]
-for col, icon, mode, algo, acc, color in stat_data:
+
+for col, icon, mode, algo, model_name, color in stat_data:
+    cv_result = model_results[model_name]["cross_validation"]
+    cv_acc = cv_accuracy(model_name)
+    holdout_acc = holdout_accuracy(model_name)
+    cv_text = f"{cv_acc:.2f}%" if cv_acc is not None else "Unavailable"
+    holdout_text = f"{holdout_acc:.2f}%"
+    progress_width = max(0, min(100, cv_acc or 0))
+
     with col:
         st.markdown(f"""
         <div class='stat-card anim-fade-up'>
-            <div style='display: flex; justify-content: space-between;
-                        align-items: flex-start; margin-bottom: 0.6rem;'>
+            <div style='display:flex; justify-content:space-between;
+                        align-items:flex-start; margin-bottom:0.6rem;'>
                 <div>
-                    <div style='color: #94A3B8; font-size: 0.75rem; font-weight: 700;
-                                text-transform: uppercase; letter-spacing: 0.1em;'>
+                    <div style='color:#94A3B8; font-size:0.75rem; font-weight:700;
+                                text-transform:uppercase; letter-spacing:0.1em;'>
                         {mode}</div>
-                    <div style='color: #0F172A; font-size: 0.95rem; font-weight: 700;
-                                margin-top: 0.2rem;'>{algo}</div>
+                    <div style='color:#0F172A; font-size:0.95rem; font-weight:700;
+                                margin-top:0.2rem;'>{algo}</div>
                 </div>
-                <i class="fa-solid {icon}" style="color: {color};
-                   font-size: 1.4rem; opacity: 0.85;"></i>
+                <i class="fa-solid {icon}" style="color:{color};
+                   font-size:1.4rem; opacity:0.85;"></i>
             </div>
-            <div style='font-size: 2rem; font-weight: 800; color: {color};
-                        margin-bottom: 0.4rem;'>{acc}%</div>
+            <div style='font-size:1.8rem; font-weight:800; color:{color};
+                        margin-bottom:0.4rem;'>{cv_text}</div>
             <div class='progress-bar-track'>
                 <div class='progress-bar-fill'
-                     style='width: {acc}%; background: {color};'></div>
+                     style='width:{progress_width}%; background:{color};'></div>
             </div>
-            <div style='color: #94A3B8; font-size: 0.75rem; margin-top: 0.4rem;'>
-                Model Accuracy</div>
+            <div style='color:#64748B; font-size:0.78rem; margin-top:0.55rem;'>
+                {cv_result.get("folds", "—")}-fold CV mean accuracy</div>
+            <div style='color:#94A3B8; font-size:0.75rem; margin-top:0.2rem;'>
+                Untouched holdout accuracy: {holdout_text}</div>
         </div>
         """, unsafe_allow_html=True)
+
+if any(not result["cross_validation"].get("available")
+       for result in model_results.values()):
+    st.info(
+        "Cross-validation is unavailable for at least one model because some "
+        "disease classes have too few training examples. See the detailed report below."
+    )
+
+# Detailed metrics and confusion matrix use the untouched holdout partition.
+st.markdown("<div class='section-label'>Holdout Evaluation Details</div>",
+            unsafe_allow_html=True)
+selected_model_name = st.selectbox(
+    "Select model",
+    options=list(model_results.keys()),
+    format_func=lambda name: name,
+)
+selected_result = model_results[selected_model_name]["holdout"]
+
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("Accuracy", f'{selected_result["accuracy"] * 100:.2f}%')
+m2.metric("Macro precision", f'{selected_result["precision_macro"] * 100:.2f}%')
+m3.metric("Macro recall", f'{selected_result["recall_macro"] * 100:.2f}%')
+m4.metric("Macro F1-score", f'{selected_result["f1_macro"] * 100:.2f}%')
+
+report = pd.DataFrame.from_dict(
+    selected_result["classification_report"], orient="index"
+)
+report = report.drop(
+    index=["accuracy", "macro avg", "weighted avg"],
+    errors="ignore",
+)
+st.markdown("**Per-disease classification report**")
+st.dataframe(report, use_container_width=True)
+
+labels = evaluation["labels"]
+matrix = selected_result["confusion_matrix"]
+fig = go.Figure(
+    data=go.Heatmap(
+        z=matrix,
+        x=labels,
+        y=labels,
+        colorscale="Teal",
+        hoverongaps=False,
+        colorbar={"title": "Records"},
+    )
+)
+fig.update_layout(
+    title="Confusion Matrix — Untouched Holdout Set",
+    xaxis_title="Predicted disease",
+    yaxis_title="Actual disease",
+    height=720,
+    margin=dict(l=20, r=20, t=60, b=120),
+    xaxis={"tickangle": -45},
+)
+st.plotly_chart(fig, use_container_width=True)
+
+st.markdown("<div class='section-label'>Independent External Validation</div>",
+            unsafe_allow_html=True)
+external = evaluation["external"]
+if not external["available"]:
+    st.info(
+        external["reason"]
+        + " The project does not currently contain a separate external dataset, "
+        "so no external-validation score is reported."
+    )
+else:
+    st.write(
+        f'External records evaluated: {external["diagnostics"]["rows"]:,}. '
+        "This dataset must be sourced independently and must not overlap the training data."
+    )
+    for name, result in external["models"].items():
+        if result.get("available"):
+            metrics = result["metrics"]
+            st.write(
+                f'**{name}:** accuracy {metrics["accuracy"] * 100:.2f}% · '
+                f'macro F1 {metrics["f1_macro"] * 100:.2f}% · '
+                f'{result["evaluated_rows"]:,} records'
+            )
+        else:
+            st.caption(f'{name}: {result["reason"]}')
 
 st.markdown("<br>", unsafe_allow_html=True)
 
@@ -233,7 +372,7 @@ algorithms = [
             "Multiplies all individual probabilities together for a final score",
             "Returns the disease with the highest combined probability"
         ],
-        "Best for fast lightweight predictions. Great accuracy on clean symptom data."
+        "A lightweight probabilistic baseline; evaluate its macro metrics alongside the other models."
     ),
     (
         col2,
@@ -242,11 +381,11 @@ algorithms = [
         "A similarity-based algorithm that finds the 5 most similar past patients and predicts based on their confirmed diagnoses.",
         [
             "Converts your symptoms into a binary vector pattern",
-            "Scans all 4,921 patient records for the closest matches",
+            "Scans the cleaned training records for the closest matches",
             "Identifies the 5 most similar patients — the nearest neighbors",
             "Returns the most common disease diagnosis among those 5 matches"
         ],
-        "Best when your symptom combination closely matches existing patient records."
+        "A similarity-based baseline; performance depends on the coverage of distinct symptom patterns."
     ),
     (
         col3,
@@ -259,7 +398,7 @@ algorithms = [
             "All 100 trees cast a vote for their best prediction",
             "The disease with the most votes wins — ensemble majority rules"
         ],
-        "Most accurate model. Recommended for all cases — especially complex symptom sets."
+        "Compare its cross-validation and holdout results above; benchmark scores are not clinical evidence."
     ),
 ]
 
@@ -321,13 +460,13 @@ st.markdown("<div class='section-label'>The ML Pipeline</div>",
 
 pipeline_steps = [
     ("01", "fa-database",    "Dataset Loaded",
-     "4,921 patient records loaded from CSV with 17 symptom columns and disease labels"),
+     "Patient symptom records loaded from CSV with symptom columns and disease labels"),
     ("02", "fa-wand-sparkles", "Preprocessing",
-     "Empty symptom slots filled. All 132 unique symptoms encoded as binary 0/1 columns"),
+     "Whitespace and missing values normalized; symptoms encoded as binary 0/1 features"),
     ("03", "fa-scissors",    "Train / Test Split",
-     "80% of records used for training, 20% held back to evaluate accuracy"),
+     "Duplicate and conflicting patterns removed before a stratified train/holdout split"),
     ("04", "fa-gears",       "Model Training",
-     "All three models trained simultaneously on the training set at app startup"),
+     "Three classifiers fitted on training data; stratified cross-validation runs on training data only"),
     ("05", "fa-keyboard",    "User Input Encoded",
      "Your selected symptoms converted to the same binary format the models understand"),
     ("06", "fa-brain",       "Prediction Made",
