@@ -244,6 +244,27 @@ st.warning(
     "patient data is required to assess generalization."
 )
 
+similarity = evaluation["similarity"]
+sim_col1, sim_col2, sim_col3 = st.columns(3)
+sim_col1.metric(
+    "Mean nearest-training similarity",
+    f'{similarity["mean_nearest_training_similarity"] * 100:.1f}%'
+)
+sim_col2.metric(
+    "Highest nearest-training similarity",
+    f'{similarity["max_nearest_training_similarity"] * 100:.1f}%'
+)
+sim_col3.metric(
+    "Holdout patterns ≥80% similar",
+    f'{similarity["holdout_rows_at_or_above_0_80_similarity"]:,}'
+)
+st.caption(
+    "Similarity uses Jaccard overlap across binary symptom features. "
+    "High similarity indicates a holdout pattern closely resembles at least "
+    "one training pattern; it is a diagnostic for potential pattern leakage, "
+    "not a measure of model accuracy."
+)
+
 s1, s2, s3 = st.columns(3)
 stat_data = [
     (s1, "fa-bolt", "Quick Check", "Naive Bayes", nb_name, "#3B82F6"),
