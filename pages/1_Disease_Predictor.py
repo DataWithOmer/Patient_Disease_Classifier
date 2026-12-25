@@ -316,7 +316,7 @@ if predict_btn:
 
         interp_color = "#475569"
 
-        # ── NEW LOGIC: Risk Breakdown Calculation ──
+        # ── NEW LOGIC: Model Scores Grouped by Severity Calculation ──
         low_risk = med_risk = high_risk = 0.0
         for dis, prob in top_3:
             sev = severity_map.get(dis.strip(), "Medium").strip()
@@ -371,7 +371,7 @@ if predict_btn:
         with stat2:
             st.markdown(f"""
             <div class='stat-card anim-fade-up anim-delay-2'>
-                <div style='color: #94A3B8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;'>Top-3 Model Score Distribution</div>
+                <div style='color: #94A3B8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;'>Top-3 Model Scores Grouped by Severity</div>
                 <div style='margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.3rem;'>
                     <div style='display: flex; justify-content: space-between; font-size: 0.8rem; color: #475569;'><span>Low</span><span style='font-weight:700; color:#10B981;'>{low_pct}%</span></div>
                     <div class='progress-bar-track' style='height: 6px;'><div class='progress-bar-fill' style='width: {low_pct}%; background: #10B981;'></div></div>
@@ -456,7 +456,7 @@ if predict_btn:
             fig_gauge.update_layout(height=200, margin=dict(l=20, r=20, t=10, b=10), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font={'family': 'Inter'})
             st.plotly_chart(fig_gauge, use_container_width=True, config={"displayModeBar": False})
 
-            st.markdown("<div class='chart-section-heading' style='margin-top: 0.5rem;'>Disease Probability Distribution</div>", unsafe_allow_html=True)
+            st.markdown("<div class='chart-section-heading' style='margin-top: 0.5rem;'>Top-3 Predicted Class Scores</div>", unsafe_allow_html=True)
             bar_colors = ['#0D9488', '#5EEAD4', '#99F6E4']
             fig_bars = go.Figure(go.Bar(x=probs, y=diseases, orientation="h", marker=dict(color=bar_colors[:len(probs)], line=dict(color='#0F766E', width=1)), text=[f"{p}%" for p in probs], textposition="outside", textfont=dict(size=12, color="#0F766E", family="Inter")))
             fig_bars.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', height=220, margin=dict(l=10, r=60, t=10, b=10), xaxis=dict(showgrid=False, showticklabels=False, range=[0, max(probs) * 1.35]), yaxis=dict(showgrid=False, tickfont=dict(size=11, color="#475569", family="Inter")), showlegend=False)
