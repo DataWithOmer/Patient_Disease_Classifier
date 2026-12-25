@@ -50,7 +50,7 @@
 
 MediScan turns a list of symptoms into a ranked disease prediction. A user picks the symptoms they are experiencing, chooses one of three analysis modes (each backed by a different scikit-learn classifier), and receives:
 
-- the most likely condition and the model's confidence,
+- the most likely condition and a ranked model output (not a calibrated clinical probability),
 - a severity level, a recommended next step and a low/medium/high risk breakdown,
 - precautions for the predicted condition,
 - interactive Plotly charts explaining the result.
@@ -76,11 +76,11 @@ A separate **Health Assistant** page answers free-form health questions using Ll
 |---|---|
 | **Symptom-based prediction** | Searchable multi-select over 131 symptoms; predicts one of 41 diseases. |
 | **Three analysis modes** | **Quick Check** (Naive Bayes), **Balanced Analysis** (KNN, k=5), **Deep Analysis** (Random Forest, 100 trees). |
-| **Visual health report** | Confidence gauge, top-3 probability bars and a symptom-importance radar chart. |
-| **Severity & risk breakdown** | Severity label per disease, a recommended next step, and probability mass split across low / medium / high severity. |
+| **Visual health report** | Model-score gauge, top-3 class-score bars and a symptom-importance radar chart. |
+| **Severity & risk breakdown** | Severity label per disease, a recommended next step, and model scores grouped by the predicted conditions' severity labels. |
 | **Precautions** | Per-disease precautions loaded from `data/symptom_precaution.csv`. |
 | **AI Health Assistant** | Llama 3.1 (8B) via Groq, system-prompted to stay on health topics and append a medical disclaimer. |
-| **Model Insights page** | Plain-English explanation of each algorithm, live accuracy cards and the ML pipeline. |
+| **Model Insights page** | Plain-English explanation of each algorithm, cross-validation and holdout metrics, data-cleaning diagnostics, and similarity checks. |
 | **Custom UI** | Responsive Streamlit layout with custom navigation, cards and animations. |
 
 ## How it works
@@ -103,7 +103,7 @@ flowchart LR
 
 1. **Preprocessing** (`utils/preprocess.py`) strips whitespace, fills empty symptom slots and one-hot encodes every symptom into a binary column.
 2. **Training** (`model.py`) fits all three models once at startup on an 80/20 split (`random_state=42`).
-3. **Inference** encodes the user's symptoms into the same binary format, runs the selected model and returns the top-3 classes with probabilities.
+3. **Inference** encodes the user's symptoms into the same binary format, runs the selected model and returns the top-3 classes with the estimator's uncalibrated class scores.
 4. **Explainability**: the radar chart shows the Random Forest's global feature importance for the symptoms the user selected.
 
 ## Tech stack
@@ -166,7 +166,7 @@ GROQ_API_KEY = "your-groq-api-key"
 
 1. Open **Disease Predictor**, enter age and gender, and search for the symptoms you have (at least 2 are required).
 2. Pick an analysis mode — *Quick Check*, *Balanced Analysis* or *Deep Analysis* (default).
-3. Click **Predict Disease** to see the predicted condition, confidence, severity, precautions and charts.
+3. Click **Predict Disease** to see the predicted condition, the model score, severity label, precautions and charts.
 4. Open **Health Assistant** to ask follow-up questions in plain English.
 5. Open **Model Insights** to see how each algorithm works and how it scored.
 
@@ -208,6 +208,22 @@ Patient_Disease_Classifier/
 Each row lists a disease and up to 17 symptoms. Preprocessing converts rows to a binary matrix of shape `(4920, 131)`.
 
 ## Model evaluation
+
+The pipeline removes exact duplicate feature/label rows and excludes symptom
+combinations associated with conflicting disease labels before splitting the data.
+Cross-validation runs only inside the training partition; a separate stratified
+holdout partition is used for internal evaluation. The dashboard reports accuracy,
+macro F1, and Jaccard similarity between each holdout pattern and its nearest
+training pattern to make near-duplicate overlap more visible.
+
+**Important:** the cross-validation and holdout sets are partitions of the same
+curated source dataset, not independently collected patient records. A 100% score
+on this dataset is not evidence of 100% real-world diagnostic accuracy. The
+classifier's `predict_proba()` output is shown as an uncalibrated model score,
+not as a verified probability or clinical confidence. Independent external
+patient data and clinical validation are required before making claims about
+generalization or diagnostic use.
+
 
 The evaluation pipeline removes exact duplicate feature/label rows and excludes symptom combinations associated with conflicting disease labels **before** splitting the data. The cleaned records are divided using a stratified holdout split where class counts allow it. Classes with only one clean pattern remain in training and are reported as not independently testable.
 
