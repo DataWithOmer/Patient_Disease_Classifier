@@ -145,7 +145,7 @@ The app opens at <http://localhost:8501>.
 
 ## Configuration
 
-The **Disease Predictor** and **Model Insights** pages work with no configuration. The **Health Assistant** page needs a free [Groq API key](https://console.groq.com/keys).
+The **Disease Predictor** and **Model Insights** pages work with no configuration. Model evaluation runs after data cleaning at startup. The **Health Assistant** page needs a free [Groq API key](https://console.groq.com/keys).
 
 Create `.streamlit/secrets.toml` (it is git-ignored) — or copy the provided template:
 
@@ -207,23 +207,20 @@ Patient_Disease_Classifier/
 
 Each row lists a disease and up to 17 symptoms. Preprocessing converts rows to a binary matrix of shape `(4920, 131)`.
 
-## Model performance
+## Model evaluation
 
-Evaluated on the 20% hold-out split used by the app (`random_state=42`):
+The evaluation pipeline removes exact duplicate feature/label rows and excludes symptom combinations associated with conflicting disease labels **before** splitting the data. The cleaned records are divided using a stratified holdout split where class counts allow it. Classes with only one clean pattern remain in training and are reported as not independently testable.
 
-| Mode | Algorithm | Hold-out accuracy |
-|---|---|
-| Quick Check | Gaussian Naive Bayes | 100% |
-| Balanced Analysis | K-Nearest Neighbors (k=5) | 100% |
-| Deep Analysis | Random Forest (100 trees) | 100% |
+- **Cross-validation:** Stratified cross-validation (up to 5 folds) runs on the training partition only. The number of folds is reduced when a disease class has fewer than five training examples; CV is marked unavailable if a class has fewer than two.
+- **Holdout evaluation:** The untouched holdout partition is used for accuracy, macro precision, macro recall, macro F1-score, per-class precision/recall/F1, and confusion matrices.
+- **External validation:** The app can evaluate a separately sourced CSV at `data/external_validation.csv`. It must use the same `Disease` and `Symptom_*` columns and must not overlap the training dataset. No external score is shown until such a dataset is supplied.
 
-> [!CAUTION]
-> **These scores should not be read as real-world accuracy.** The dataset contains only 304 unique symptom combinations repeated across 4,920 rows, and every test row has an exact duplicate in the training set. After removing duplicates, 5-fold cross-validation still scores 100% for all three models because the data is a near-deterministic symptom → disease mapping. The models have **not** been validated on real clinical data.
+The Model Insights page reports measured results at runtime. Results describe performance on this symptom-pattern dataset only; they are not estimates of clinical accuracy.
 
 ## Limitations & known issues
 
 - **Synthetic-style data.** Perfect scores reflect the dataset's structure, not clinical reliability (see above).
-- **Duplicate rows / train-test leakage.** The split is performed before deduplication. A deduplicated, stratified evaluation is on the roadmap.
+- **Limited pattern diversity.** Repeated records and conflicting symptom-to-disease mappings are removed before splitting. Some disease classes may have too few distinct patterns for a reliable holdout or five-fold CV.
 - **pandas 3 incompatibility.** `utils/preprocess.py` only strips whitespace from `object` columns, so on pandas 3 some labels (`"Diabetes "`, `"Hypertension "`) keep trailing spaces and fall back to a default severity. Use `pandas<3` until this is fixed.
 - **Age and gender are not model inputs.** They are collected and shown in the summary but do not affect the prediction.
 - **Severity labels are hand-assigned** (see `severity_map` in `pages/1_Disease_Predictor.py`) and are not clinically validated.
@@ -232,7 +229,7 @@ Evaluated on the 20% hold-out split used by the app (`random_state=42`):
 
 ## Roadmap
 
-- [ ] Deduplicate before splitting; report cross-validated metrics, a confusion matrix and per-class precision/recall
+- [x] Deduplicate before splitting; report cross-validated metrics, a confusion matrix and per-class precision/recall
 - [ ] Cache trained models (`st.cache_resource`) or persist them with `joblib` instead of retraining on import
 - [ ] Pin dependency versions and fix the pandas 3 string-dtype handling
 - [ ] Per-prediction explanations (e.g. SHAP) instead of global feature importance
