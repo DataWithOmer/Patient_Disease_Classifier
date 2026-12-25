@@ -306,7 +306,7 @@ if predict_btn:
         precs = precautions.get(prediction, [])
         model_score = round(top_3[0][1] * 100, 1)
 
-        # ─ NEW LOGIC: Clinical Recommendation & Confidence Interpretation ──
+        # ─ Clinical recommendation based on the configured severity label ──
         if severity == "High":
             clinical_rec, rec_color, rec_bg = "Urgent care required", "#EF4444", "#FEF2F2"
         elif severity == "Medium":
