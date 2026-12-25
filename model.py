@@ -279,11 +279,12 @@ def _evaluate_external_dataset():
     )
 
     # Guard against accidental overlap with the training data. Exact
-    # feature/label matches are not independent external observations.
-    training_pairs = {
+    # feature/label matches anywhere in the source dataset are not independent
+    # external observations.
+    source_dataset_pairs = {
         (tuple(row), label)
         for row, label in zip(
-            X_train.itertuples(index=False, name=None), y_train
+            X.itertuples(index=False, name=None), y
         )
     }
     external_pairs = [
@@ -293,7 +294,7 @@ def _evaluate_external_dataset():
         )
     ]
     overlap_mask = [
-        pair not in training_pairs for pair in external_pairs
+        pair not in source_dataset_pairs for pair in external_pairs
     ]
     overlapping_rows = int((~np.asarray(overlap_mask, dtype=bool)).sum())
     external_X = external_X.loc[overlap_mask].reset_index(drop=True)
