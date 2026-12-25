@@ -30,9 +30,9 @@ def holdout_accuracy(model_name):
 nb_name = "Quick Check (Naive Bayes)"
 knn_name = "Balanced Analysis (KNN)"
 rf_name = "Deep Analysis (Random Forest)"
-nb_acc = cv_accuracy(nb_name)
-knn_acc = cv_accuracy(knn_name)
-rf_acc = cv_accuracy(rf_name)
+nb_acc = cv_accuracy(nb_name) if cv_accuracy(nb_name) is not None else "N/A"
+knn_acc = cv_accuracy(knn_name) if cv_accuracy(knn_name) is not None else "N/A"
+rf_acc = cv_accuracy(rf_name) if cv_accuracy(rf_name) is not None else "N/A"
 
 st.markdown("""
 <style>
@@ -442,7 +442,7 @@ for col, icon, color, name, mode, acc, summary, steps, note in algorithms:
             <div style='margin-top:1rem; display:flex; align-items:center;
                         justify-content:space-between;'>
                 <span style='color:#94A3B8; font-size:0.88rem;
-                             font-weight:600;'>Accuracy</span>
+                             font-weight:600;'>CV Mean Accuracy</span>
                 <span class='accuracy-badge'>
                     <i class="fa-solid fa-chart-line" style="font-size:0.7rem;"></i>
                     {acc}%
