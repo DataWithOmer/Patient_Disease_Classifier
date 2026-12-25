@@ -48,6 +48,13 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 }
 
 .stApp { background-color: #F8FAFC; color: #1E293B; }
+.stMetric label, [data-testid="stMetricLabel"] p {
+    color: #475569 !important; opacity: 1 !important; font-weight: 600 !important;
+}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] div {
+    color: #0F172A !important; opacity: 1 !important;
+}
+[data-testid="stMetricDelta"] { color: #475569 !important; }
 
 /* ── Animations ── */
 @keyframes fadeInUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
@@ -205,7 +212,8 @@ d4.metric("Clean unique patterns", f'{data_stats["unique_symptom_patterns"]:,}')
 st.caption(
     f'{data_stats["disease_count"]} disease classes · '
     f'{data_stats["symptom_count"]} symptom features · '
-    f'{evaluation["holdout_rows"]:,} untouched holdout records.'
+    f'{evaluation["holdout_rows"]:,} holdout patterns. '
+    'The holdout is separate from training, but comes from the same source dataset.'
 )
 
 if data_stats["ambiguous_patterns_removed"]:
@@ -227,6 +235,13 @@ st.markdown("<div class='section-label'>Model Performance</div>",
 st.caption(
     "Cross-validation is performed only on the training partition. "
     "The stratified holdout partition is kept separate for final evaluation."
+)
+
+st.warning(
+    evaluation["validation_scope"]
+    + " A score of 100% on this dataset must not be interpreted as 100% "
+    "certainty or evidence of real-world diagnostic accuracy. Independent "
+    "patient data is required to assess generalization."
 )
 
 s1, s2, s3 = st.columns(3)
@@ -267,8 +282,12 @@ for col, icon, mode, algo, model_name, color in stat_data:
             </div>
             <div style='color:#64748B; font-size:0.78rem; margin-top:0.55rem;'>
                 {cv_result.get("folds", "—")}-fold CV mean accuracy</div>
-            <div style='color:#94A3B8; font-size:0.75rem; margin-top:0.2rem;'>
-                Untouched holdout accuracy: {holdout_text}</div>
+            <div style='color:#475569; font-size:0.78rem; font-weight:600; margin-top:0.35rem;'>
+                Holdout accuracy: {holdout_text}</div>
+            <div style='color:#475569; font-size:0.78rem; margin-top:0.2rem;'>
+                Holdout macro F1: {model_results[model_name]["holdout"]["f1_macro"] * 100:.2f}%</div>
+            <div style='color:#475569; font-size:0.75rem; margin-top:0.2rem;'>
+                Internal dataset evaluation only</div>
         </div>
         """, unsafe_allow_html=True)
 
