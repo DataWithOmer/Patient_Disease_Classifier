@@ -410,6 +410,11 @@ def get_model_evaluation():
         "data": data_diagnostics,
         "holdout_rows": int(len(X_test)),
         "holdout_untestable_classes": holdout_untestable_classes,
+        "validation_scope": (
+            "Cross-validation and holdout evaluation use partitions of the same "
+            "curated source dataset. They are pattern-level internal evaluations, "
+            "not independent clinical validation on newly collected patients."
+        ),
         "models": model_evaluation,
         "external": external_evaluation,
         "labels": sorted(str(label) for label in y.unique()),
