@@ -304,21 +304,17 @@ if predict_btn:
         symptom_importance = get_symptom_importance(selected_symptoms)
         severity = severity_map.get(prediction, "Medium ").strip()
         precs = precautions.get(prediction, [])
-        confidence = round(top_3[0][1] * 100, 1)
+        model_score = round(top_3[0][1] * 100, 1)
 
         # ─ NEW LOGIC: Clinical Recommendation & Confidence Interpretation ──
         if severity == "High":
             clinical_rec, rec_color, rec_bg = "Urgent care required", "#EF4444", "#FEF2F2"
         elif severity == "Medium":
             clinical_rec, rec_color, rec_bg = "Consult doctor", "#F59E0B", "#FFFBEB"
-        elif confidence >= 60:
-            clinical_rec, rec_color, rec_bg = "Monitor symptoms", "#3B82F6", "#EFF6FF"
         else:
-            clinical_rec, rec_color, rec_bg = "Self-care advised", "#10B981", "#ECFDF5"
+            clinical_rec, rec_color, rec_bg = "Discuss symptoms with a clinician", "#3B82F6", "#EFF6FF"
 
-        if confidence >= 75: conf_interp, interp_color = "Very Confident", "#0D9488"
-        elif confidence >= 50: conf_interp, interp_color = "Moderate", "#F59E0B"
-        else: conf_interp, interp_color = "Uncertain", "#EF4444"
+        interp_color = "#475569"
 
         # ── NEW LOGIC: Risk Breakdown Calculation ──
         low_risk = med_risk = high_risk = 0.0
@@ -365,17 +361,17 @@ if predict_btn:
         with stat1:
             st.markdown(f"""
             <div class='stat-card anim-fade-up anim-delay-1'>
-                <div style='color: #94A3B8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;'>Model Confidence</div>
+                <div style='color: #475569; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;'>Highest Model Score</div>
                 <div style='font-size: 1.6rem; font-weight: 800; color: {interp_color}; margin: 0.3rem 0; display: flex; align-items: center; gap: 0.5rem;'>
-                    <i class="fa-solid fa-brain" style="font-size: 1.4rem;"></i> {conf_interp}
+                    <i class="fa-solid fa-chart-line" style="font-size: 1.4rem;"></i> {model_score}%
                 </div>
-                <div style='font-size: 0.82rem; color: #64748B;'>Interpretation</div>
+                <div style='font-size: 0.78rem; color: #475569;'>Uncalibrated model output; not a probability of having the disease.</div>
             </div>
             """, unsafe_allow_html=True)
         with stat2:
             st.markdown(f"""
             <div class='stat-card anim-fade-up anim-delay-2'>
-                <div style='color: #94A3B8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;'>Risk Breakdown</div>
+                <div style='color: #94A3B8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;'>Top-3 Model Score Distribution</div>
                 <div style='margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.3rem;'>
                     <div style='display: flex; justify-content: space-between; font-size: 0.8rem; color: #475569;'><span>Low</span><span style='font-weight:700; color:#10B981;'>{low_pct}%</span></div>
                     <div class='progress-bar-track' style='height: 6px;'><div class='progress-bar-fill' style='width: {low_pct}%; background: #10B981;'></div></div>
@@ -394,6 +390,13 @@ if predict_btn:
                 <div style='font-size: 0.82rem; color: #64748B;'>Analyzed</div>
             </div>
             """, unsafe_allow_html=True)
+
+        st.info(
+            "The displayed model score is an uncalibrated output from the selected "
+            "classifier. It is not a verified probability, diagnosis, or measure of "
+            "clinical certainty. This project has not been independently validated "
+            "on newly collected patient data."
+        )
 
         st.markdown("<br>", unsafe_allow_html=True)
 
@@ -448,8 +451,8 @@ if predict_btn:
             diseases = [d for d, _ in top_3]
             probs = [round(p * 100, 1) for _, p in top_3]
 
-            st.markdown("<div class='chart-section-heading'>Confidence Score</div>", unsafe_allow_html=True)
-            fig_gauge = go.Figure(go.Indicator(mode="gauge+number", value=confidence, number={'suffix': '%', 'font': {'size': 32, 'color': '#0F766E', 'family': 'Inter'}}, gauge={'axis': {'range': [0, 100], 'tickwidth': 1, 'tickcolor': "#94A3B8", 'tickfont': {'size': 10, 'color': '#64748B'}}, 'bar': {'color': "#0D9488"}, 'bgcolor': "#F1F5F9", 'borderwidth': 2, 'bordercolor': "#E2E8F0", 'steps': [{'range': [0, 40], 'color': '#FEE2E2'}, {'range': [40, 70], 'color': '#FEF3C7'}, {'range': [70, 100],'color': '#D1FAE5'}], 'threshold': {'line': {'color': "#0F766E", 'width': 4}, 'thickness': 0.8, 'value': confidence}}))
+            st.markdown("<div class='chart-section-heading'>Highest Model Score (uncalibrated)</div>", unsafe_allow_html=True)
+            fig_gauge = go.Figure(go.Indicator(mode="gauge+number", value=model_score, number={'suffix': '%', 'font': {'size': 32, 'color': '#0F766E', 'family': 'Inter'}}, gauge={'axis': {'range': [0, 100], 'tickwidth': 1, 'tickcolor': "#94A3B8", 'tickfont': {'size': 10, 'color': '#64748B'}}, 'bar': {'color': "#0D9488"}, 'bgcolor': "#F1F5F9", 'borderwidth': 2, 'bordercolor': "#E2E8F0", 'steps': [{'range': [0, 40], 'color': '#FEE2E2'}, {'range': [40, 70], 'color': '#FEF3C7'}, {'range': [70, 100],'color': '#D1FAE5'}], 'threshold': {'line': {'color': "#0F766E", 'width': 4}, 'thickness': 0.8, 'value': model_score}}))
             fig_gauge.update_layout(height=200, margin=dict(l=20, r=20, t=10, b=10), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font={'family': 'Inter'})
             st.plotly_chart(fig_gauge, use_container_width=True, config={"displayModeBar": False})
 
@@ -465,7 +468,7 @@ if predict_btn:
                 imp_scores = [round(v, 3) for v in list(symptom_importance.values())[:8]]
                 imp_labels = [s.replace("_", " ").title() for s in imp_symptoms]
 
-                st.markdown("<div class='chart-section-heading' style='text-align: center; justify-content: center;'>Prediction Confidence</div>", unsafe_allow_html=True)
+                st.markdown("<div class='chart-section-heading' style='text-align: center; justify-content: center;'>Relative Symptom Importance (Random Forest)</div>", unsafe_allow_html=True)
                 fig_radar = go.Figure(go.Scatterpolar(r=imp_scores + [imp_scores[0]], theta=imp_labels + [imp_labels[0]], fill='toself', fillcolor='rgba(13,148,136,0.28)', line=dict(color='#0D9488', width=2.5), marker=dict(size=10, color='#0F766E', line=dict(color='white', width=2.5), symbol='circle')))
                 fig_radar.update_layout(polar=dict(bgcolor='rgba(0,0,0,0)', radialaxis=dict(visible=True, gridcolor='#E2E8F0', tickfont=dict(size=10, color='#94A3B8'), range=[0, max(imp_scores) * 1.25] if imp_scores else [0, 1]), angularaxis=dict(gridcolor='#E2E8F0', tickfont=dict(size=11, color='#475569', family='Inter', weight=600), tickvals=imp_labels, rotation=90)), showlegend=False, height=460, margin=dict(l=90, r=90, t=30, b=30), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
                 st.plotly_chart(fig_radar, use_container_width=True, config={"displayModeBar": False})
