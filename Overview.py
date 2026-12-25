@@ -238,11 +238,11 @@ with st.sidebar:
             <div style='display: flex; justify-content: space-between;
                         align-items: center; margin-bottom: 0.45rem;'>
                 <span style='color: #64748B; font-size: 0.90rem; font-weight: 500;'>Patient Records</span>
-                <span style='color: #0D9488; font-weight: 700; font-size: 0.95rem;'>4,921</span>
+                <span style='color: #0D9488; font-weight: 700; font-size: 0.95rem;'>4,920</span>
             </div>
             <div style='display: flex; justify-content: space-between; align-items: center;'>
                 <span style='color: #64748B; font-size: 0.90rem; font-weight: 500;'>Diseases Covered</span>
-                <span style='color: #0D9488; font-weight: 700; font-size: 0.95rem;'>42</span>
+                <span style='color: #0D9488; font-weight: 700; font-size: 0.95rem;' >41</span>
             </div>
         </div>
     </div>
