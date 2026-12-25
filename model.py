@@ -277,6 +277,39 @@ def _evaluate_external_dataset():
     external_X, external_y, diagnostics = _prepare_external_dataset(
         EXTERNAL_DATASET_PATH
     )
+
+    # Guard against accidental overlap with the training data. Exact
+    # feature/label matches are not independent external observations.
+    training_pairs = {
+        (tuple(row), label)
+        for row, label in zip(
+            X_train.itertuples(index=False, name=None), y_train
+        )
+    }
+    external_pairs = [
+        (tuple(row), label)
+        for row, label in zip(
+            external_X.itertuples(index=False, name=None), external_y
+        )
+    ]
+    overlap_mask = [
+        pair not in training_pairs for pair in external_pairs
+    ]
+    overlapping_rows = int((~np.asarray(overlap_mask, dtype=bool)).sum())
+    external_X = external_X.loc[overlap_mask].reset_index(drop=True)
+    external_y = external_y.loc[overlap_mask].reset_index(drop=True)
+    diagnostics["training_overlap_rows_removed"] = overlapping_rows
+
+    if external_X.empty:
+        return {
+            "available": False,
+            "reason": (
+                "All external records overlap the training data; "
+                "no independent records remain after overlap removal."
+            ),
+            "diagnostics": diagnostics,
+        }
+
     results = {}
 
     for name, model_instance in models.items():
