@@ -265,6 +265,22 @@ st.caption(
     "not a measure of model accuracy."
 )
 
+similarity_share = (
+    similarity["holdout_rows_at_or_above_0_80_similarity"]
+    / max(evaluation["holdout_rows"], 1)
+)
+if similarity_share >= 0.50:
+    st.warning(
+        f'{similarity["holdout_rows_at_or_above_0_80_similarity"]} of '
+        f'{evaluation["holdout_rows"]} holdout patterns '
+        f'({similarity_share:.1%}) have at least 80% Jaccard similarity '
+        "to a training pattern. The near-perfect scores are therefore "
+        "likely optimistic for genuinely unseen symptom combinations. "
+        "Treat them as internal pattern-level results, not evidence of "
+        "generalization to new patients."
+    )
+
+
 s1, s2, s3 = st.columns(3)
 stat_data = [
     (s1, "fa-bolt", "Quick Check", "Naive Bayes", nb_name, "#3B82F6"),
@@ -335,13 +351,24 @@ m2.metric("Macro precision", f'{selected_result["precision_macro"] * 100:.2f}%')
 m3.metric("Macro recall", f'{selected_result["recall_macro"] * 100:.2f}%')
 m4.metric("Macro F1-score", f'{selected_result["f1_macro"] * 100:.2f}%')
 
-report = pd.DataFrame.from_dict(
-    selected_result["classification_report"], orient="index"
-)
-report = report.drop(
-    index=["accuracy", "macro avg", "weighted avg"],
-    errors="ignore",
-)
+# sklearn's classification_report includes scalar summary entries
+# (for example, "accuracy") alongside per-class metric dictionaries.
+# Keep only dictionary entries before building the per-class table.
+classification_report_data = selected_result["classification_report"]
+per_class_report = {
+    label: metrics
+    for label, metrics in classification_report_data.items()
+    if isinstance(metrics, dict)
+    and label not in {"macro avg", "weighted avg", "micro avg", "samples avg"}
+}
+report = pd.DataFrame.from_dict(per_class_report, orient="index")
+report.index.name = "Disease"
+report = report.rename(columns={
+    "precision": "Precision",
+    "recall": "Recall",
+    "f1-score": "F1-score",
+    "support": "Support",
+})
 st.markdown("**Per-disease classification report**")
 st.dataframe(report, use_container_width=True)
 
