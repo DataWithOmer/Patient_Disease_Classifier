@@ -11,6 +11,7 @@ from sklearn.metrics import (
     f1_score,
     precision_score,
     recall_score,
+    pairwise_distances,
 )
 from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 from sklearn.naive_bayes import GaussianNB
@@ -341,6 +342,25 @@ def _evaluate_external_dataset():
     }
 
 
+# Measure how closely holdout patterns resemble training patterns.
+# This is diagnostic only; it does not replace independent external validation.
+_similarity_matrix = 1.0 - pairwise_distances(
+    X_test.to_numpy(dtype=np.uint8),
+    X_train.to_numpy(dtype=np.uint8),
+    metric="jaccard",
+)
+_similarity_matrix = np.nan_to_num(_similarity_matrix, nan=0.0)
+_nearest_train_similarity = _similarity_matrix.max(axis=1)
+similarity_diagnostics = {
+    "mean_nearest_training_similarity": float(_nearest_train_similarity.mean()),
+    "max_nearest_training_similarity": float(_nearest_train_similarity.max()),
+    "holdout_rows_at_or_above_0_80_similarity": int(
+        (_nearest_train_similarity >= 0.80).sum()
+    ),
+    "similarity_metric": "Jaccard similarity over binary symptom features",
+}
+
+
 model_evaluation = {
     name: {
         "holdout": _calculate_metrics(
@@ -415,6 +435,7 @@ def get_model_evaluation():
             "curated source dataset. They are pattern-level internal evaluations, "
             "not independent clinical validation on newly collected patients."
         ),
+        "similarity": similarity_diagnostics,
         "models": model_evaluation,
         "external": external_evaluation,
         "labels": sorted(str(label) for label in y.unique()),
